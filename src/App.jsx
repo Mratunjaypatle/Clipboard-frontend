@@ -1,5 +1,6 @@
-  import './index.css';
+import './index.css';
 import { useAuth } from './hooks/useAuth';
+import { useTheme } from './hooks/useTheme';
 import { useItems } from './hooks/useItems';
 import { AuthPage } from './components/AuthPage';
 import { CreateItemForm } from './components/CreateItemForm';
@@ -7,8 +8,29 @@ import { SearchBar } from './components/SearchBar';
 import { ItemList } from './components/ItemList';
 import { ToastContainer, useToast } from './components/Toast';
 
-function Dashboard({ user, logout }) {
-  const { items, loading, error, search, setSearch, filterType, setFilterType, addItem, editItem, removeItem } = useItems();
+// ── Theme toggle button ──────────────────────────────────────
+function ThemeToggle({ isDark, onToggle }) {
+  return (
+    <button
+      className="theme-toggle"
+      onClick={onToggle}
+      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+    >
+      {isDark ? '☀' : '☾'}
+    </button>
+  );
+}
+
+// ── Dashboard (authenticated view) ──────────────────────────
+function Dashboard({ user, logout, isDark, onToggleTheme }) {
+  const {
+    items, loading, error,
+    search, setSearch,
+    filterType, setFilterType,
+    addItem, editItem, removeItem,
+  } = useItems();
+
   const { toasts, addToast } = useToast();
 
   const handleCreate = async (formData) => {
@@ -25,14 +47,18 @@ function Dashboard({ user, logout }) {
   };
 
   return (
-    <div className="app-wrapper"> 
+    <div className="app-wrapper">
       <header className="app-header">
         <div className="header-inner">
+          {/* Logo */}
           <div className="logo">
             <div className="logo-icon">📋</div>
-            Your<span className="logo-dot">Clipboard</span>
+            Cloud<span className="logo-dot">Clip</span>
           </div>
+
+          {/* Right side controls */}
           <div className="header-user">
+            <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
             <div className="user-avatar">{user.name.charAt(0).toUpperCase()}</div>
             <div className="user-info">
               <span className="user-name">{user.name}</span>
@@ -44,20 +70,42 @@ function Dashboard({ user, logout }) {
           </div>
         </div>
       </header>
+
       <main className="main-content">
         <CreateItemForm onSubmit={handleCreate} />
-        <SearchBar search={search} onSearch={setSearch} filterType={filterType} onFilterType={setFilterType} />
-        <ItemList items={items} loading={loading} error={error} search={search} filterType={filterType}
-          onDelete={handleDelete} onEdit={handleEdit}
-          onCopySuccess={(msg, type) => addToast(msg, type || 'success')} />
+        <SearchBar
+          search={search}
+          onSearch={setSearch}
+          filterType={filterType}
+          onFilterType={setFilterType}
+        />
+        <ItemList
+          items={items}
+          loading={loading}
+          error={error}
+          search={search}
+          filterType={filterType}
+          onDelete={handleDelete}
+          onEdit={handleEdit}
+          onCopySuccess={(msg, type) => addToast(msg, type || 'success')}
+        />
       </main>
+
       <ToastContainer toasts={toasts} />
     </div>
   );
 }
 
+// ── Root App ─────────────────────────────────────────────────
 function App() {
-  const { user, loading, error, login, requestOtp, confirmOtp, resend, logout, clearError, isAuthenticated } = useAuth();
+  const { theme, toggleTheme, isDark } = useTheme();
+
+  const {
+    user, loading, error,
+    login, requestOtp, confirmOtp, resend,
+    logout, clearError, isAuthenticated,
+  } = useAuth();
+
   const { toasts, addToast } = useToast();
 
   const handleLogin = async (email, password) => {
@@ -80,6 +128,10 @@ function App() {
   if (!isAuthenticated) {
     return (
       <>
+        {/* Theme toggle on auth page — top-right corner */}
+        <div style={{ position: 'fixed', top: '1rem', right: '1rem', zIndex: 200 }}>
+          <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
+        </div>
         <AuthPage
           onLogin={handleLogin}
           onSendOtp={handleSendOtp}
@@ -94,7 +146,14 @@ function App() {
     );
   }
 
-  return <Dashboard user={user} logout={logout} />;
+  return (
+    <Dashboard
+      user={user}
+      logout={logout}
+      isDark={isDark}
+      onToggleTheme={toggleTheme}
+    />
+  );
 }
 
 export default App;
